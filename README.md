@@ -8,6 +8,12 @@ dates, timers, reminders, tasks and notes.
 yet been run in a browser or against any live external service. Work through the
 [manual test plan](#manual-test-plan) before relying on it.
 
+## Creator
+
+**Ayush Srivastava** is the creator and developer of Gizmo, a voice, camera and gesture AI companion.
+
+[Website](https://ayushsrivastava-kappa.vercel.app/)
+
 ## Install and run
 
 Needs Node 20.9 or newer.

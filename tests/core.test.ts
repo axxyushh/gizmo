@@ -4,7 +4,7 @@ import { classifyPose, type Point } from "@/lib/gestures/classify";
 import { GestureEngine } from "@/lib/gestures/engine";
 import { deriveOrbState, idleSignals } from "@/lib/orbState";
 import { addToDate, currentTime, daysBetween, resolveDue } from "@/lib/tools/datetime";
-import { WAKE_PHRASE } from "@/lib/wakeword";
+import { WAKE_PHRASE } from "@/lib/wakeword/phrase";
 
 /** Synthetic right hand, wrist at (cx, 0.8), in units where aspect = 1. */
 export function hand(shape: "open" | "fist" | "peace" | "up" | "down" | "pinch", cx = 0.5): Point[] {

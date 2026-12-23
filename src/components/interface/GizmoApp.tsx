@@ -16,7 +16,9 @@ import { useAssistant } from "@/stores/assistant";
 import { useChat } from "@/stores/chat";
 import { useSettings } from "@/stores/settings";
 import { FILTERS } from "@/types";
+import ConfirmToast from "./ConfirmToast";
 import Drawer from "./Drawer";
+import Footer from "./Footer";
 import Workspace from "./Workspace";
 
 const GREETING = "Hey! What are we working on today?";
@@ -131,23 +133,6 @@ function Dock() {
   );
 }
 
-function ConfirmDialog() {
-  const item = useAssistant((s) => s.confirmations[0]);
-  return (
-    <Drawer open={Boolean(item)} onClose={() => item && useAssistant.getState().settleConfirmation(item.id, false)} title={item?.title ?? "Confirm"}>
-      {item && (
-        <>
-          <p className="confirm-detail">{item.detail}</p>
-          <div className="row">
-            <button type="button" className="btn primary" onClick={() => useAssistant.getState().settleConfirmation(item.id, true)}>{item.confirmLabel}</button>
-            <button type="button" className="btn" onClick={() => useAssistant.getState().settleConfirmation(item.id, false)}>Don’t</button>
-          </div>
-        </>
-      )}
-    </Drawer>
-  );
-}
-
 export default function GizmoApp() {
   const [ready, setReady] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
@@ -232,6 +217,8 @@ export default function GizmoApp() {
 
       <Dock />
 
+      <Footer />
+
       <div className="toasts" aria-live="polite">
         {feedback && <p key={feedback.at} className="gesture-toast">{feedback.label}</p>}
         {notice && <p className="toast" data-tone={notice.tone}>{notice.text}</p>}
@@ -240,7 +227,7 @@ export default function GizmoApp() {
       <Drawer open={panel === "chat"} onClose={() => setPanel(null)} title="Conversation"><Conversation /></Drawer>
       <Drawer open={panel === "tasks"} onClose={() => setPanel(null)} title="Tasks and notes"><Workspace /></Drawer>
       <Drawer open={panel === "settings"} onClose={() => setPanel(null)} title="Settings"><Settings status={status} /></Drawer>
-      <ConfirmDialog />
+      <ConfirmToast />
     </main>
   );
 }

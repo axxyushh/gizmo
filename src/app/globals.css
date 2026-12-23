@@ -35,7 +35,7 @@
 
 @layer components {
   .app {
-    height: 100dvh; display: grid; grid-template-rows: auto auto minmax(180px, 1fr) auto auto;
+    height: 100dvh; display: grid; grid-template-rows: auto auto minmax(180px, 1fr) auto auto auto;
     grid-template-columns: minmax(0, 1fr);
     overflow: hidden; position: relative; isolation: isolate;
     background: radial-gradient(60% 50% at 50% 38%, rgb(61 123 255 / 0.11), transparent 70%),
@@ -90,6 +90,11 @@
     background: rgb(30 34 48 / 0.65); backdrop-filter: blur(18px); border: 1px solid var(--line);
   }
   .dock input:not([type="checkbox"]):not([type="range"]) { flex: 1; min-width: 0; background: transparent; border: 0; }
+  .creator-footer {
+    grid-row: 6; border-top: 1px solid var(--line); padding: 0.35rem 12px max(0.35rem, env(safe-area-inset-bottom));
+    color: var(--muted); font-size: 0.75rem; line-height: 1.4; text-align: center; overflow-wrap: anywhere;
+  }
+  .creator-footer p { margin: 0; }
 
   .icon-btn { display: inline-grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 99px; font-size: 1.1rem; transition: background 0.2s; }
   .icon-btn:hover:not(:disabled) { background: rgb(255 255 255 / 0.08); }
@@ -142,7 +147,35 @@
   .items span { font-size: 0.8rem; color: var(--muted); }
   .items .preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .items li[data-done="true"] strong { text-decoration: line-through; color: var(--muted); }
-  .confirm-detail { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50dvh; overflow-y: auto; }
+  .confirm-toast-region { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+  .confirm-toast {
+    position: fixed; top: 76px; right: 16px; width: 360px; max-width: calc(100vw - 32px);
+    display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: start; gap: 0.65rem;
+    padding: 14px 14px 19px; overflow: hidden; border: 1px solid var(--line); border-radius: 16px;
+    color: var(--text); background: color-mix(in srgb, var(--surface) 88%, transparent);
+    box-shadow: 0 12px 42px rgb(61 123 255 / 0.2), 0 4px 24px rgb(139 92 246 / 0.16);
+    backdrop-filter: blur(18px); pointer-events: auto; animation: confirm-enter 220ms ease-out both;
+  }
+  .confirm-toast[data-closing="true"] { animation: confirm-exit 220ms ease-in both; pointer-events: none; }
+  .confirm-toast__badge {
+    width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
+    background: rgb(139 92 246 / 0.2); color: var(--cyan); font-size: 1.1rem;
+  }
+  .confirm-toast__content { min-width: 0; overflow-wrap: anywhere; }
+  .confirm-toast__content h2 { margin: 0 0 0.25rem; font-size: 0.95rem; line-height: 1.3; font-weight: 650; }
+  .confirm-toast__content > p { display: -webkit-box; margin: 0; overflow: hidden; color: var(--text); font-size: 0.85rem; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .confirm-toast__link { display: flex; min-width: 0; flex-direction: column; gap: 0.15rem; font-size: 0.8rem; line-height: 1.35; }
+  .confirm-toast__link strong { overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+  .confirm-toast__link span { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+  .confirm-toast__more { display: inline-block; margin-top: 0.25rem; color: var(--muted); font-size: 0.75rem; }
+  .confirm-toast__actions { display: flex; flex-direction: column; align-items: stretch; gap: 0.15rem; }
+  .confirm-toast__approve, .confirm-toast__dismiss { min-height: 36px; border-radius: 9px; padding: 0.35rem 0.65rem; font-size: 0.8rem; white-space: nowrap; }
+  .confirm-toast__approve { background: var(--blue); color: white; font-weight: 600; }
+  .confirm-toast__approve:hover { background: #5b8dff; }
+  .confirm-toast__dismiss { color: var(--muted); }
+  .confirm-toast__dismiss:hover { color: var(--text); background: rgb(255 255 255 / 0.06); }
+  .confirm-toast__progress { position: absolute; right: 0; bottom: 0; left: 0; height: 2px; background: var(--violet); transform-origin: left; animation: confirm-progress 90s linear forwards; }
+  .confirm-toast:is(:hover, :focus-within) .confirm-toast__progress { animation-play-state: paused; }
 
   .toasts { position: fixed; top: 64px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; pointer-events: none; padding: 0 16px; z-index: 5; }
   .toast, .gesture-toast { background: var(--raised); border: 1px solid var(--line); border-radius: 12px; padding: 0.5rem 0.9rem; font-size: 0.9rem; max-width: 60ch; }
@@ -154,6 +187,9 @@
 
 @keyframes slide { from { translate: 30px 0; opacity: 0; } }
 @keyframes fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes confirm-enter { from { translate: 18px 0; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+@keyframes confirm-exit { to { translate: 18px 0; opacity: 0; } }
+@keyframes confirm-progress { to { transform: scaleX(0); } }
 
 @media (max-width: 640px) {
   .top { padding-inline: 12px; flex-wrap: wrap; row-gap: 0.25rem; }
@@ -170,12 +206,19 @@
   }
   .status-list { grid-template-columns: minmax(0, 1fr) auto; }
   .status-list dt, .status-list dd { min-width: 0; overflow-wrap: anywhere; }
+  .confirm-toast {
+    top: auto; right: 12px; bottom: calc(128px + env(safe-area-inset-bottom)); left: 12px;
+    width: auto; max-width: none; grid-template-columns: 40px minmax(0, 1fr);
+  }
+  .confirm-toast__actions { grid-column: 2; flex-direction: row; justify-content: flex-end; gap: 0.4rem; }
+  .confirm-toast__approve, .confirm-toast__dismiss { min-height: 44px; }
 }
 
 @media (max-height: 620px) {
-  .app { overflow-y: auto; height: auto; min-height: 100dvh; grid-template-rows: auto auto 260px auto auto; }
+  .app { overflow-y: auto; height: auto; min-height: 100dvh; grid-template-rows: auto auto 260px auto auto auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  .confirm-toast, .confirm-toast__progress { animation: none !important; }
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CREATOR } from "@/lib/creator";
 import { parseWebUrl } from "@/lib/security/url";
 import { useAssistant } from "@/stores/assistant";
 import { useChat } from "@/stores/chat";
@@ -96,7 +97,8 @@ export const tools = {
       const parsed = parseWebUrl(url);
       if (!parsed) throw new Error("That is not a safe web address.");
       // Opening inside the click keeps popup blockers happy.
-      await approve("Open this link?", parsed.href, "Open", true, signal, () => {
+      const title = parsed.href === CREATOR.site ? `Open ${CREATOR.name}'s website?` : "Open this link?";
+      await approve(title, parsed.href, "Open", true, signal, () => {
         window.open(parsed.href, "_blank", "noopener,noreferrer");
       });
       return { data: { opened: parsed.href }, summary: `Opened ${parsed.hostname}`, sources: [{ title: parsed.hostname, url: parsed.href }] };

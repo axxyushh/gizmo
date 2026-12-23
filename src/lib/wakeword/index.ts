@@ -1,5 +1,8 @@
 import { microphone } from "@/lib/audio/mic";
 import { api } from "@/lib/tools/api";
+import { WAKE_PHRASE } from "./phrase";
+
+export { WAKE_PHRASE } from "./phrase";
 
 export interface WakeOptions {
   engine: "porcupine" | "browser";
@@ -12,8 +15,6 @@ export type StopWake = () => Promise<void>;
 
 export const KEYWORD_PATH = "/models/porcupine/hey_gizmo_wasm.ppn";
 const MODEL_PATH = "/models/porcupine/porcupine_params.pv";
-
-export const WAKE_PHRASE = /\b(hey|hay|hi)[\s,]+(gizmo|gismo|gizmos)\b/i;
 
 async function porcupine(o: WakeOptions): Promise<StopWake> {
   const head = await fetch(KEYWORD_PATH, { method: "HEAD" });

@@ -1,10 +1,13 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CREATOR } from "@/lib/creator";
 import { runTool } from "@/lib/tools/executor";
 import { useAssistant } from "@/stores/assistant";
 import { useTasks } from "@/stores/tasks";
 
 const signal = () => new AbortController().signal;
 const pending = () => useAssistant.getState().confirmations[0];
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("tool execution", () => {
   beforeEach(() => useTasks.getState().clear());
@@ -38,5 +41,38 @@ describe("tool execution", () => {
     expect((await result).error).toBeDefined();
     expect(pending()).toBeUndefined();
     expect(useTasks.getState().tasks).toHaveLength(1);
+  });
+
+  it("settles an approved confirmation as true and a declined one as false", async () => {
+    const approved = useAssistant.getState().requestConfirmation({
+      title: "Approve this action?", detail: "Details", confirmLabel: "Approve", sensitive: false,
+    });
+    const approvedId = pending()!.id;
+    useAssistant.getState().settleConfirmation(approvedId, true);
+    await expect(approved).resolves.toBe(true);
+
+    const declined = useAssistant.getState().requestConfirmation({
+      title: "Approve this action?", detail: "Details", confirmLabel: "Approve", sensitive: false,
+    });
+    const declinedId = pending()!.id;
+    useAssistant.getState().settleConfirmation(declinedId, false);
+    await expect(declined).resolves.toBe(false);
+  });
+
+  it("asks for confirmation before opening the creator website", async () => {
+    const open = vi.fn();
+    vi.stubGlobal("window", { open });
+    const result = runTool("open_url", { url: CREATOR.site }, signal());
+
+    expect(pending()).toMatchObject({
+      title: `Open ${CREATOR.name}'s website?`,
+      detail: CREATOR.site,
+      sensitive: true,
+    });
+    expect(open).not.toHaveBeenCalled();
+
+    useAssistant.getState().settleConfirmation(pending()!.id, true);
+    expect(await result).toMatchObject({ output: { opened: CREATOR.site } });
+    expect(open).toHaveBeenCalledWith(CREATOR.site, "_blank", "noopener,noreferrer");
   });
 });
